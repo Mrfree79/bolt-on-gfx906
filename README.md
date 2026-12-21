@@ -295,3 +295,4 @@ It's parked. The Nemotron Bolt brain is the live model.
 - **nomic-ai**: **nomic-embed-text-v1.5**, the embedding model.
 - **mradermacher** and **huihui-ai**: the GGUF quant and abliteration lineage used in the parked Qwen3-Next trial.
 - **Podman**: the rootless container runtime the whole stack runs under.
+- **Anthropic**: Claude Code, the agent harness the brain drives through the shim. The worked example runs through it.
