@@ -212,7 +212,18 @@ Over that turn the brain read a couple of files, ran `curl` health checks agains
 
 ### Live config (furnace binary + f16 KV)
 
-The two choices that define the live profile are the **gfx906 furnace binary** and the **f16 KV cache**.
+The live profile is defined by two choices: the **gfx906 furnace binary** and the **f16 KV cache**. The table below measures them **together**, in one idle probe across depth (2026-12-21), on the exact flags the service runs: image `localhost/llama-gfx906-furnace:9e48825`, `GGML_CUDA_REPACK=0`, `-ctk f16 -ctv f16`, `--parallel 1`, `--ctx-size 262144`, `-ub 2048`, `--flash-attn on`.
+
+| depth | prefill tok/s | decode tok/s | junction |
+|---|---|---|---|
+| 2 k | 391.4 | 38.18 | 60 °C |
+| 40 k | 368.9 | 34.76 | 75 °C |
+| 100 k | 319.1 | 34.37 | 82 °C |
+| 150 k | 285.1 | 32.59 | 84 °C |
+
+Decode holds **~33-38 tok/s all the way to 150 K** instead of collapsing to ~11 (see the baseline below); prefill eases only from ~391 to ~285 across the same range. No throttle (junction peaks 84 °C).
+
+#### The single biggest lever: f16 KV
 
 f16 KV cache vs `q8_0` (`-ctk/-ctv`), same model and flags, idle probe (2026-11-12, on the then-current b11833 binary):
 
@@ -222,16 +233,7 @@ f16 KV cache vs `q8_0` (`-ctk/-ctv`), same model and flags, idle probe (2026-11-
 | 100 k | 293.6 → **293.7** | 14.8 → **32.2** | **+117% (2.2×)** |
 | 150 k | 262.8 → **262.9** | 11.4 → **30.1** | **+164% (2.6×)** |
 
-Decode holds ~30-32 tok/s all the way to 150 K instead of collapsing to ~11. Cost: **+0.93 GB VRAM**, and **byte-identical output** to q8 at `temp 0`.
-
-Furnace binary, shallow and mid depth (live server, production-match flags, repack off; 2026-12-07):
-
-| depth | prefill tok/s | decode tok/s |
-|---|---|---|
-| 2 k | 369.2 | 38.28 |
-| 40 k | 367.7 | 36.69 |
-
-**Honest caveat:** the two wins were benched independently (f16 KV on the b11833 binary, the furnace binary on q8 KV), and the combination was adopted on those two results rather than re-benched as a pair. No single run measures furnace + f16 together; each table is accurate for the change it isolates.
+Cost: **+0.93 GB VRAM**, and **byte-identical output** to q8 at `temp 0`. These historical numbers are on the older b11833 binary, which is why their absolute decode sits below the current furnace + f16 table above.
 
 ### Why this config: the depth/KV profile
 
